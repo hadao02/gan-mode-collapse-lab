@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eight modes · GAN diagnostics</title>
+<style>
+*{box-sizing:border-box}body{max-width:960px;margin:auto;padding:5vw;background:#0c1823;color:#ebf4fa;font:17px/1.55 system-ui}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:12px 0}small,output{color:#64e5c2;font-weight:600}main{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:6%}canvas{width:100%;background:#122737;border-radius:50%}label,input{display:block;width:100%;accent-color:#64e5c2}input{margin:10px 0 30px}strong{color:#ffbd78}section{padding:20px 0}@media(max-width:650px){main{display:block}}
+</style>
+<small>GENERATIVE MODELS / INTERACTIVE EXAMPLE</small>
+<h1>Where did the other modes go?</h1>
+<p>Each circle marks a target. Keep all eight modes active and increase the share of <strong>off-target points</strong>. Watch which metrics notice.</p>
+<main><canvas width="680" height="680" aria-label="Synthetic points and eight target circles"></canvas><section>
+<label>Active modes <output id="count"></output><input type="range" min="1" max="8" value="5" id="modes"></label>
+<label>Off-target share <output id="percent"></output><input type="range" min="0" max="90" step="5" value="10" id="noise"></label>
+<div aria-live="polite" id="report"></div></section></main>
+<p>800 synthetic points · coverage requires more than 16 points per mode. Entropy measures balance among on-target samples only.</p>
+<script type="module">
+import {centers,modeMetrics} from './src/math.js';
+const el=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d');
+function draw(){
+ const k=+el('modes').value,n=+el('noise').value;
+ el('count').value=k;el('percent').value=n+'%';
+ c.clearRect(0,0,680,680);
+ function circle(x,y,r){c.beginPath();c.arc(340+x*130,340-y*130,r,0,Math.PI*2)}
+ c.strokeStyle='#a4b9c8';c.lineWidth=2;
+ for(const [x,y] of centers){circle(x,y,45.5);c.stroke()}
+ const points=[];
+ for(let i=0;i<800;i++){
+  const off=i>=800-8*n,[x,y]=off?[0,0]:centers[i%k],a=i*2.39996,r=Math.sqrt((i*173%809)/809)*(off?1.35:.31);
+  const p=[x+r*Math.cos(a),y+r*Math.sin(a)];points.push(p);
+  circle(...p,3.6);c.fillStyle=off?'#ffbd78':'#64e5c2';c.fill()
+ }
+ const m=modeMetrics(points);
+ el('report').innerText='Coverage   '+m.covered+'/8\nOff target   '+Math.round(m.offMode*100)+'%\nNormalized entropy   '+m.entropy.toFixed(3)
+}
+document.addEventListener('input',draw);draw();
+</script></html>
